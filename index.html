@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; img-src 'self' data:; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>ERROR:REWRITE ｜ 画像の配信チェック</title>
+<style>
+*{box-sizing:border-box}html{font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;background:#10161d;color:#edf3fa;color-scheme:dark;--a:#76eadc;--b:#33414f;--sub:#b6c6d5}
+body{margin:0 auto;padding:32px 20px 72px;max-width:820px}
+header,section{padding:18px 0 24px;border-bottom:1px solid var(--b)}
+header{padding-top:0}b,em{font-family:ui-monospace,monospace;font-size:.82rem;color:var(--a);font-weight:bold;letter-spacing:.1em;font-style:normal}
+h1{margin:4px 0;font-size:clamp(23px,5.2vw,34px);line-height:1.4}
+h2{font-size:1.1rem;margin:4px 0 14px;letter-spacing:.03em}
+p{font-size:.91rem;margin:7px 0 14px;color:var(--sub)}
+label{display:block;font-weight:600;font-size:.9rem;margin:6px 0}
+button,input,select,textarea{font:inherit;width:100%;border:1px solid #405361;border-radius:9px;color:inherit;padding:10px 12px;background:#192531;min-height:46px;min-width:0}
+input[type=file]{font-size:.85rem;padding:13px 10px}
+input::file-selector-button{color:#eef;border:0;background:#344654;padding:7px 9px;margin-right:6px;border-radius:5px}
+textarea{font:14px/1.55 ui-monospace,monospace;resize:vertical;overflow-wrap:anywhere}
+button{background:var(--a);color:#062826;border:0;cursor:pointer;font-weight:700}button.alt{background:#20303c;color:#d4e4f6;border:1px solid #3b5364}
+button:disabled{opacity:.38;cursor:default}button:focus-visible, select:focus-visible, input:focus-visible,textarea:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+a{color:var(--a)}.grid,.actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:5px 0 12px}
+.actions{margin-top:10px}#card{display:block;width:100%;height:auto;max-height:410px;object-fit:contain;background:#10171f;border-radius:9px;border:1px solid var(--b);margin-top:14px}
+#count,#result,#msg,#status,#where{overflow-wrap:anywhere;color:var(--a);font-size:.89rem}
+#status{margin:12px 0}#msg{position:sticky;bottom:12px;z-index:2;margin:12px 0;padding:10px 12px;background:#183235;border:1px solid #42666c;border-radius:7px}#msg:empty,[hidden]{display:none!important}
+summary{cursor:pointer;color:#cce1ec;font-size:.94rem;padding:10px 0}
+table{width:100%;text-align:left;font-size:.87rem;border-collapse:collapse}td,th{border-bottom:1px solid var(--b);padding:6px 5px}#count{font-variant-numeric:tabular-nums}
+kbd,code{font-family:monospace;color:#ffdc91}small{color:var(--sub)}footer{margin-top:20px;color:var(--sub);font-size:.82rem}
+@media(max-width:470px){body{padding:22px 15px 55px}.actions{gap:8px}.actions button{font-size:14px;padding:10px 5px}select{padding:10px 6px}#detail{font-size:13px}}
+</style>
+<header><b>ERROR:REWRITE &nbsp; / &nbsp; ASSETS</b>
+<h1>画像の配信チェック</h1>
+<p id="intro">15人の画像と台詞の対応をチェックします。番号入りのテスト画像と、公開用イラストは別のファイル名で管理します。</p>
+<div id="where"></div>
+<div id="manual" hidden><label for="owner">GitHubのユーザー名 または Pages の公開URL</label>
+<input id="owner" type="text" spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="例　yourname"></div>
+</header>
+<section>
+<b>01　/　PREVIEW</b>
+<h2>人物と場面を選ぶ</h2>
+<div class="grid">
+<div><label for="mode">画像セット</label><select id="mode"><option value="t">テスト用</option><option value="p">本番用</option></select></div>
+<div><label for="ext">画像形式</label><select id="ext" disabled><option>png</option><option>webp</option><option>jpg</option><option>jpeg</option></select></div>
+<div><label for="who">人物番号</label><select id="who"></select></div>
+<div><label for="state">表情・形態</label><select id="state"></select></div>
+</div>
+<a id="open" target="_blank" rel="noopener noreferrer"><img id="card" alt="画像を確認中" width="900" height="320" hidden></a>
+<div id="status" role="status"></div>
+<textarea id="line" rows="2" readonly aria-label="画像のMarkdown"></textarea>
+<div class="actions"><button id="copyline" disabled>画像の行をコピー</button><button class="alt" id="check">全75枚を確認</button></div>
+<div id="result" role="status"></div>
+<div hidden id="localFiles"><label for="files">本番用画像を選択（複数可）</label><input id="files" type="file" multiple accept=".png,.webp,.jpg,.jpeg">
+<p>ファイル名から差分番号を読み取ります。本番画像は p01-0.png のように命名し、選択した形式で統一してください。選択してもGitHubへの公開は行いません。</p></div>
+<details><summary>人物ごとの利用可能な差分</summary><table><thead><tr><th>人物</th><th>番号</th><th>枚数</th></tr></thead><tbody id="list"></tbody></table></details>
+</section>
+<section>
+<b>02　/　PROMPT</b>
+<h2>キャラぷ用の詳細設定を作る</h2>
+<div id="templatePick">
+<p>自分で公開したページ上で、配布された <code>error_rewrite_detail_github.txt</code> を選択します。ファイルはブラウザ内だけで処理され、アップロードされません。原稿やパスワードはGitHubに置かないでください。</p>
+<label for="txt">設定テンプレートを端末から選択</label><input id="txt" type="file" accept=".txt,text/plain">
+</div>
+<p id="hint">上の確認を実行すると、読み込めた画像だけを詳細設定に登録します。画像を変更したら、もう一度確認してください。</p>
+<div id="count" role="status"></div>
+<textarea readonly id="detail" rows="7" placeholder="設定の準備ができると、ここに全文が表示されます。" aria-label="画像規則を組み込んだ詳細設定"></textarea>
+<div class="actions"><button id="copy" disabled>詳細設定をコピー</button><button class="alt" id="save" disabled>TXTで保存</button></div>
+<details><summary>ファイル名の付け方</summary><p>テストは t、本番は p。半角2桁の人物番号、半角ハイフン、差分番号、拡張子の順です。例は <code>p15-1.png</code>。本番は1枚から始められます。</p>
+<p>0 通常　1 笑顔　2 真剣　3 怒り　4 悲しみ　5 驚き　6 照れ　7 困惑　8 変身後　9 変身後の異能発動</p>
+<p>テストは 0・1・2・8・9 の5種類。変身前と後で代用する画像を分けています。1返信につき最大1枚です。</p></details>
+</section>
+<div id="msg" role="status"></div>
+<footer>公開先の画像ファイルだけを参照します。キャラぷ上での実際の表示は、新しいテストチャットで確認してください。</footer>
+<script>
+'use strict';
+const baked='', names=[];
+const el=id=>document.getElementById(id);
+const digits=['通常','笑顔','真剣','怒り','悲しみ','驚き','照れ','困惑','変身','異能発動'];
+const people=Array.from({length:15},(_,i)=>String(i+1).padStart(2,'0'));
+function baseFrom(value){
+ let x=value.trim();
+ if(/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(x) && !/^your-id$/i.test(x))return 'https://'+x.toLowerCase()+'.github.io/error-rewrite/';
+ try{
+  const u=new URL(x);
+  if(u.protocol!=='https:'||u.port||u.username||u.password||u.search||u.hash||!/^([a-z0-9-]+)\.github\.io$/i.test(u.hostname)||u.hostname==='your-id.github.io'||!/^\/(?:[a-zA-Z0-9_.-]+\/?)*$/.test(u.pathname))return '';
+  return u.origin+u.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/');
+ }catch{return ''}
+}
+function fileFor(mode,id,s,ext){return mode+id+'-'+s+'.'+ext}
+function build(source,base,mode,ext,reg){
+ if(!base||!source||!source.includes('# 10.GitHub Pages画像')||!source.includes('tNN-S.png'))return '';
+ let n=0;
+ let out=source.replace(/^- (0[1-9]|1[0-5])\[\d*\] /gm,(_,id)=>{n++;return '- '+id+'['+(reg[id]||'')+'] '});
+ if(n!==15)return '';
+ out=out.replace(/!\[\]\(https:\/\/[^\s()]+\/tNN-S\.png\)/,'![]('+base+mode+'NN-S.'+ext+')');
+ if(!out.includes('![]('+base+mode+'NN-S.'+ext+')'))return '';
+ const id=people.find(i=>reg[i]?.includes('0'))||people.find(i=>reg[i]);
+ if(!id)return '';
+ const d=reg[id][0];
+ return out.replace(/例:ナオ通常=t15-0\.png。/,'例:ID'+id+'の'+digits[+d]+'='+fileFor(mode,id,d,ext)+'。');
+}
+const live=location.protocol==='https:'&&location.hostname.endsWith('.github.io');
+const local=location.protocol==='file:'||!!baked;
+const testing=location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname);
+let source=baked,reg={},busy=false,run=0,ready=false,msgTimer;
+const base=()=>live?baseFrom(new URL('./',location.href).href):baseFrom(el('owner').value);
+const mode=()=>el('mode').value;
+const ext=()=>el('ext').value;
+const states=()=>mode()==='t'?'01289':'0123456789';
+const label=id=>names.length?id+' '+names[+id-1]:'ID '+id;
+const path=(i,d)=>fileFor(mode(),i,d,ext());
+const entry=()=>path(el('who').value,el('state').value);
+const show=(id,yes)=>{el(id).hidden=!yes};
+const say=t=>{clearTimeout(msgTimer);el('msg').textContent=t;msgTimer=setTimeout(()=>el('msg').textContent='',3900)};
+function setOutput(){
+ const root=base();
+ el('where').textContent=root||'未設定　／　GitHub Pages の公開先を指定してください';
+ const n=Object.values(reg).join('').length;
+ el('list').replaceChildren();
+ for(const i of people){
+  const tr=document.createElement('tr');
+  for(const value of [label(i),reg[i]?.split('').join(' ')||'—',String(reg[i]?.length||0)]){let td=document.createElement('td');td.textContent=value;tr.append(td)}
+  el('list').append(tr);
+ }
+ let out='',err='';
+ if(!root)err='有効なGitHubユーザー名または公開URLを入力してください。';
+ else if(!source)err='配布された詳細設定のTXTを選択してください。';
+ else if(!ready||busy)err=local?'本番画像のファイル名を登録してください。':'上の画像確認を実行してください。';
+ else if(!n)err='登録できる画像がありません。配信先と拡張子を確認してください。';
+ else {
+  out=build(source,root,mode(),ext(),reg);
+  if(!out)err='入力ファイルが異なります。配布時の詳細設定テンプレートを指定してください。';
+  else if(out.length>5000)err='5,000文字を超えています。URLまたは本文を短くしてください。';
+ }
+ el('count').textContent=err||n+'枚を登録　／　'+[...out].length.toLocaleString('ja-JP')+'文字（改行を含む）';
+ el('detail').value=out;el('copy').disabled=el('save').disabled=!!err;
+}
+function preview(){
+ const token=++run,name=entry(),root=base();
+ el('line').value=root?'![]('+root+name+')':'';
+ el('copyline').disabled=true;
+ show('card',false);el('open').removeAttribute('href');
+ el('status').textContent=name+'　読み込み中…';
+ if(local||(!live&&!testing)){
+  el('status').textContent=name+'　／　オフライン。配信状態は未確認です。';
+  el('copyline').disabled=!root||!reg[el('who').value]?.includes(el('state').value);return
+ }
+ const pic=new Image();
+ pic.onload=()=>{if(token!==run)return;el('card').src=name;el('card').alt=name;el('open').href=name;show('card',true);el('status').textContent=name+'　読み込み成功';el('copyline').disabled=!root};
+ pic.onerror=()=>{if(token===run)el('status').textContent=name+'　未配置または読み込み失敗'};
+ pic.src=name;
+}
+function reset(){
+ const before=el('state').value;
+ el('ext').disabled=mode()==='t';
+ if(mode()==='t')el('ext').value='png';
+ el('state').replaceChildren();
+ for(const d of states())el('state').add(new Option(d+'　'+digits[+d],d));
+ if(before&&states().includes(before))el('state').value=before;
+ el('files').value='';el('result').textContent='';
+ show('localFiles',local&&mode()==='p');show('check',!local);
+ el('check').textContent='全'+(15*states().length)+'枚を確認';
+ el('check').disabled=!live&&!testing;
+ reg={};ready=false;
+ if(local&&mode()==='t'){reg=Object.fromEntries(people.map(i=>[i,'01289']));ready=true}
+ el('hint').textContent=local?'手元のファイル名だけで設定を作ります。実際の公開先で画像を確認してから使用してください。':'画像確認で読み込めた差分だけを登録します。画像の追加後は再確認して設定を作り直してください。';
+ setOutput();preview();
+}
+function probe(filename){
+ return new Promise(resolve=>{
+  const pic=new Image();
+  const end=ok=>{clearTimeout(timer);pic.onload=pic.onerror=null;resolve(ok)};
+  const timer=setTimeout(()=>{end(false);pic.removeAttribute('src')},12000);
+  pic.onload=()=>end(pic.naturalWidth>0);pic.onerror=()=>end(false);pic.src=filename;
+ })
+}
+async function check(){
+ if(busy)return;
+ busy=true;ready=false;reg={};
+ el('check').disabled=el('mode').disabled=el('ext').disabled=true;setOutput();
+ let done=0,success=0;
+ const jobs=people.flatMap(i=>[...states()].map(d=>[i,d]));
+ const size=jobs.length;
+ async function worker(){while(jobs.length){
+  const [i,d]=jobs.shift();
+  if(await probe(path(i,d))){reg[i]=[...(reg[i]||''),d].sort().join('');success++}
+  done++;el('result').textContent=done+' / '+size+' 件を確認中…';
+ }}
+ await Promise.all(Array.from({length:4},worker));
+ el('result').textContent=success+'枚を確認　／　未配置・読み込み失敗 '+(size-success)+'枚';
+ busy=false;ready=true;el('check').disabled=el('mode').disabled=false;el('ext').disabled=mode()==='t';
+ setOutput();preview()
+}
+async function copy(id){
+ const field=el(id);if(!field.value)return;
+ try{await navigator.clipboard.writeText(field.value);say('コピーしました')}
+ catch{field.focus();field.select();field.setSelectionRange(0,field.value.length);say('選択した文章を長押ししてコピーしてください')}
+}
+for(const id of people)el('who').add(new Option(label(id),id));el('who').value='15';
+el('mode').onchange=el('ext').onchange=reset;
+el('state').onchange=el('who').onchange=preview;
+el('owner').oninput=()=>{setOutput();preview()};
+el('check').onclick=check;el('copyline').onclick=()=>copy('line');el('copy').onclick=()=>copy('detail');
+el('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([el('detail').value],{type:'text/plain;charset=utf-8'}));a.download='error_rewrite_'+(mode()==='t'?'test':'live')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)};
+el('txt').onchange=async e=>{const f=e.target.files[0];source='';setOutput();if(!f||f.size>40000)return say('配布されたTXTを指定してください');try{source=(await f.text()).replace(/\r\n?/g,'\n').trim();setOutput()}catch{say('TXTを読み込めません')}};
+el('files').onchange=e=>{
+ reg={};for(const f of e.target.files){const m=/^p(0[1-9]|1[0-5])-(\d)\.(png|webp|jpg|jpeg)$/.exec(f.name);if(!m||m[3]!==ext())continue;
+ reg[m[1]]=[...new Set([...(reg[m[1]]||''),m[2]])].sort().join('')}
+ ready=true;setOutput();preview()
+};
+show('manual',!live);show('templatePick',!baked);
+if(baked){document.title='ERROR:REWRITE ｜ 非公開の詳細設定メーカー';document.querySelector('h1').textContent='詳細設定メーカー';el('intro').textContent='作者専用・公開禁止。GitHubのユーザー名を入れると、既定のリポジトリ error-rewrite 向けの設定を生成します。別名の場合は公開URLを入力してください。'}
+reset();
+</script></html>
